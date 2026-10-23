@@ -10,6 +10,7 @@ import applicationRoutes from './routes/applications.routes.js';
 import interviewRoutes from './routes/interviews.routes.js';
 import contactRoutes from './routes/contacts.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
+import pushRoutes from './routes/push.routes.js';
 
 export function createApp() {
   const app = express();
@@ -33,6 +34,7 @@ export function createApp() {
   app.use('/api/interviews', interviewRoutes);
   app.use('/api/contacts', contactRoutes);
   app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/push', pushRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

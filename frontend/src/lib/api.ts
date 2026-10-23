@@ -147,8 +147,19 @@ export const api = {
   /** Profile only - auth itself is supabase.auth, straight from the browser. */
   profile: {
     get: () => request<{ user: User; profile: Profile | null }>('/profile'),
-    update: (body: Partial<{ displayName: string; weeklyGoal: number }>) =>
+    update: (body: Partial<{
+      displayName: string; weeklyGoal: number; timezone: string;
+      notificationsEnabled: boolean; notificationHour: number;
+    }>) =>
       request<{ profile: Profile }>('/profile', json('PATCH', body)),
+  },
+
+  /** This device's push subscription. Sending is a separate scheduled job. */
+  push: {
+    key: () => request<{ key: string }>('/push/key'),
+    subscribe: (body: { endpoint: string; keys: { p256dh: string; auth: string } }) =>
+      request<{ subscription: { id: string } }>('/push/subscribe', json('POST', body)),
+    remove: (endpoint: string) => request<{ ok: true }>('/push/subscribe', json('DELETE', { endpoint })),
   },
 
   dashboard: () =>

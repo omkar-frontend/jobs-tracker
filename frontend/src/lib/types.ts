@@ -11,6 +11,10 @@ export type Profile = {
   id: string;
   display_name: string;
   weekly_goal: number;
+  timezone: string;
+  notifications_enabled: boolean;
+  /** Local hour, 0-23, in `timezone`. */
+  notification_hour: number;
   created_at: string;
 };
 

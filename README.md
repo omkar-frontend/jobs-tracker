@@ -33,8 +33,12 @@ An account you already have for radius or jb works here as-is.
 Open **Supabase → SQL Editor**, paste **`backend/db/00_all_in_one.sql`**, run it.
 It's idempotent, so running it again later is safe.
 
-(It is `01_schema.sql` + `02_functions.sql` + `03_rls.sql` concatenated; run
-those three in order instead if you prefer.)
+(It is `01_schema.sql` + `02_functions.sql` + `03_rls.sql` + `04_notifications.sql`
+concatenated; run those four in order instead if you prefer.)
+
+> **Already ran an earlier copy?** Run the current `00_all_in_one.sql` again. It
+> upgrades in place: it adds the notification columns and table, and changes no
+> existing rows.
 
 ### ⚠️ Then expose the schema - nothing works until you do
 
@@ -174,11 +178,67 @@ POST   /api/interviews      PATCH /api/interviews/:id      DELETE /api/interview
 
 GET    /api/contacts?applicationId=
 POST   /api/contacts        PATCH /api/contacts/:id        DELETE /api/contacts/:id
+
+GET    /api/push/key                             (the VAPID public key)
+POST   /api/push/subscribe   DELETE /api/push/subscribe   (this device)
 ```
 
 ---
 
-## 4. The app
+## 4. Notifications
+
+Same design as radius: the API only stores which devices want notifications,
+and a separate scheduled job sends them, so the service-role key never lives in
+the process that answers browsers.
+
+**What gets sent.** At most one notification per device per day, at the hour
+the person picks in Settings (read in their own time zone), and only when there
+is something to act on. In priority order:
+
+1. **Interview** today or tomorrow: "Interview tomorrow at 2:30 pm - Northwind, Round 2."
+2. **Follow-ups** due today or overdue: "3 follow-ups are due - Email the recruiter, Globex (overdue)."
+3. **Monday recap**: "Last week: 7 applications - goal was 10."
+
+A quiet day sends nothing.
+
+**How it fits together**
+
+| piece | where | key it holds |
+|---|---|---|
+| `push_subscriptions` table + RLS | `db/01_schema.sql`, `db/03_rls.sql` | - |
+| `due_notifications()`, `record_notification()`, `forget_push()` | `db/04_notifications.sql` | callable by `service_role` only |
+| subscribe / unsubscribe routes | `backend/src/routes/push.routes.js` | VAPID **public** key |
+| sender | `backend/scripts/send-notifications.js` | service-role key, VAPID **private** key |
+| schedule | `.github/workflows/notifications.yml` (every 30 min) | GitHub secrets |
+| service worker, manifest, icons | `frontend/public/` | - |
+| on/off switch, time, preview | Settings → Notifications | - |
+
+**Setup**
+
+1. Run `00_all_in_one.sql` again (see above).
+2. `backend/.env` already has a VAPID key pair made for Callback (not radius's),
+   the service-role key, `VAPID_SUBJECT` and `APP_URL`. To make a new pair:
+   `npx web-push generate-vapid-keys`. Changing it means every device must turn
+   notifications on again, because a subscription is bound to the key that made it.
+3. Send by hand: `cd backend && npm run notify` - prints who was due and what was sent.
+4. To run it on a schedule, add these **GitHub repository secrets** (Settings →
+   Secrets and variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and `APP_URL` (your
+   deployed frontend URL). Then run the workflow once from the Actions tab.
+
+**Browsers.** Chrome, Edge, Firefox and Safari on desktop and Android. On iPhone
+and iPad, web push only works once Callback is added to the Home Screen; the
+Settings card says so. Notifications need a secure origin: `localhost` works for
+development, otherwise HTTPS.
+
+**Tested.** The SQL was run against a copy of the current schema (upgrade path
+and re-run), with: per-user RLS on devices, every sender function refused to
+signed-in users, kind priority, the time window, once-a-day, off switch, failure
+cut-off and device removal. The sender was run against a stub push service: the
+three payloads were decrypted and checked, a 410 removed the device, and a 500
+was counted for retry. The Monday recap could not be exercised on a non-Monday.
+
+## 5. The app
 
 * **Dashboard**: active pipeline, applications this week against your goal,
   response rate, interviews in the next 7 days; follow-ups due; upcoming
@@ -193,7 +253,10 @@ POST   /api/contacts        PATCH /api/contacts/:id        DELETE /api/contacts/
 * **Interviews**: upcoming and past rounds across all applications, with inline
   outcome.
 * **Contacts**: searchable cards with email / call / LinkedIn shortcuts.
-* **Settings**: name, weekly goal, theme.
+* **Settings**: name, weekly goal, notifications, theme.
+* **Forms** validate in the app, not with browser pop-ups: each problem is shown
+  under its field as you type after the first submit, focus goes to the first
+  one (switching tab if it is on the other one), and screen readers announce it.
 
 ### Theme
 

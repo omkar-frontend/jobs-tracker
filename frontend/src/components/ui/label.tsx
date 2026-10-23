@@ -7,7 +7,7 @@ function Label({ className, ...props }: React.ComponentProps<typeof LabelPrimiti
     <LabelPrimitive.Root
       data-slot="label"
       className={cn(
-        'flex items-center gap-2 text-sm font-bold text-ink-soft select-none',
+        'flex items-center gap-2 text-[13px] font-medium text-foreground select-none',
         'group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50',
         className,
       )}

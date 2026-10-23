@@ -167,6 +167,72 @@ create index if not exists contacts_user_idx on job_tracker.contacts (user_id, n
 create index if not exists contacts_app_idx  on job_tracker.contacts (application_id);
 
 -- ----------------------------------------------------------------------------
+-- Notifications
+--
+-- When to notify lives on the profile, next to the time zone it is read in.
+-- `alter ... add column if not exists`, so re-running this file upgrades a
+-- database created before notifications existed.
+-- ----------------------------------------------------------------------------
+alter table job_tracker.profiles
+  -- IANA name. Decides what "today", "tomorrow" and "9 AM" mean for this person.
+  -- Length only here; validity is checked by the validate_timezone trigger below.
+  add column if not exists timezone text not null default 'UTC'
+    check (char_length(timezone) between 1 and 64),
+  add column if not exists notifications_enabled boolean not null default false,
+  add column if not exists notification_hour smallint not null default 9
+    check (notification_hour between 0 and 23);
+
+comment on column job_tracker.profiles.notification_hour is
+  'Local hour (0-23, in profiles.timezone) for the daily notification.';
+
+-- One row per installed browser that agreed to be notified. Push is per device,
+-- not per person: a phone and a laptop each get their own endpoint and keys.
+create table if not exists job_tracker.push_subscriptions (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid        not null references auth.users (id) on delete cascade,
+  -- Unique across everyone: a browser profile handed to another account moves.
+  endpoint      text        not null unique check (char_length(endpoint) between 8 and 2000),
+  p256dh        text        not null check (char_length(p256dh) <= 255),
+  auth          text        not null check (char_length(auth) <= 255),
+  user_agent    text        check (char_length(user_agent) <= 400),
+  created_at    timestamptz not null default now(),
+  last_sent_at  timestamptz,
+  -- What the last push was about; for answering "why did I get that?".
+  last_kind     text,
+  -- Counted rather than deleted on first failure: a 5xx is not a dead device.
+  failure_count smallint    not null default 0
+);
+
+create index if not exists push_subscriptions_user_idx on job_tracker.push_subscriptions (user_id);
+
+comment on table job_tracker.push_subscriptions is
+  'One row per browser install that accepted notifications.';
+
+-- A junk zone would make now() at time zone ... raise inside the sender and
+-- stall everyone's notifications, so it is refused at the door. The check is
+-- inline (not a helper call) because a trigger runs as the invoking role, and
+-- `authenticated` has no EXECUTE on helpers in this schema.
+create or replace function job_tracker.tg_validate_timezone()
+returns trigger
+language plpgsql
+as $$
+begin
+  begin
+    perform now() at time zone new.timezone;
+  exception when others then
+    raise exception 'not a valid IANA time zone: %', new.timezone
+      using errcode = '22023', hint = 'Try something like Europe/London or Asia/Kolkata.';
+  end;
+  return new;
+end;
+$$;
+
+drop trigger if exists validate_timezone on job_tracker.profiles;
+create trigger validate_timezone
+  before insert or update of timezone on job_tracker.profiles
+  for each row execute function job_tracker.tg_validate_timezone();
+
+-- ----------------------------------------------------------------------------
 -- updated_at maintenance
 -- ----------------------------------------------------------------------------
 create or replace function job_tracker.tg_set_updated_at()

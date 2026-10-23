@@ -171,7 +171,7 @@ export function BoardPage() {
         description={loading && !data ? 'Loading…' : `${visible.length} application${visible.length === 1 ? '' : 's'}${showArchived ? ', archived included' : ''}`}
         actions={
           <>
-            <div className="flex rounded-full border-2 p-0.5" role="group" aria-label="View">
+            <div className="flex h-9 items-center rounded-md bg-muted p-0.5" role="group" aria-label="View">
               {(['board', 'list'] as const).map((v) => (
                 <button
                   key={v}
@@ -179,8 +179,8 @@ export function BoardPage() {
                   onClick={() => setParams(v === 'list' ? { view: 'list' } : {}, { replace: true })}
                   aria-pressed={view === v}
                   className={cn(
-                    'flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors',
-                    view === v ? 'bg-secondary text-secondary-foreground' : 'text-muted-foreground hover:text-foreground',
+                    'flex h-8 cursor-pointer items-center gap-1.5 rounded-[5px] px-2.5 text-sm font-medium transition-colors',
+                    view === v ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {v === 'board' ? <KanbanSquare className="size-3.5" /> : <List className="size-3.5" />}
@@ -219,7 +219,7 @@ export function BoardPage() {
         </EmptyState>
       ) : loading && !data ? (
         <div className="grid grid-flow-col auto-cols-[17rem] gap-4 overflow-hidden">
-          {STATUSES.slice(0, 5).map((s) => <Skeleton key={s.value} className="h-80 rounded-xl" />)}
+          {STATUSES.slice(0, 5).map((s) => <Skeleton key={s.value} className="h-80 rounded-lg" />)}
         </div>
       ) : apps.length === 0 ? (
         <EmptyState icon={KanbanSquare} title="Your board is empty" action={<Button onClick={() => openNew()}><Plus /> Add your first application</Button>}>
@@ -227,7 +227,7 @@ export function BoardPage() {
         </EmptyState>
       ) : view === 'board' ? (
         <div className="-mx-4 overflow-x-auto px-4 pb-4">
-          <div className="grid min-w-max grid-flow-col auto-cols-[17.5rem] gap-4">
+          <div className="grid min-w-max grid-flow-col auto-cols-[17rem] gap-3">
             {STATUSES.map((s) => {
               const cards = columns[s.value];
               const isTarget = dropTarget?.status === s.value && dragged != null;
@@ -236,7 +236,7 @@ export function BoardPage() {
                   key={s.value}
                   aria-label={`${s.label} column`}
                   className={cn(
-                    'flex max-h-[calc(100dvh-15rem)] min-h-64 flex-col rounded-xl border bg-lane transition-colors',
+                    'flex max-h-[calc(100dvh-13rem)] min-h-64 flex-col rounded-lg border bg-lane transition-colors',
                     isTarget && 'border-primary/60 bg-secondary/50',
                   )}
                   onDragOver={(e) => {
@@ -258,10 +258,10 @@ export function BoardPage() {
                     setDropTarget(null);
                   }}
                 >
-                  <header className="flex items-center gap-2 px-3.5 pt-3 pb-2">
-                    <span className="size-2.5 rounded-full" style={{ background: statusColor(s.value) }} />
-                    <h2 className="font-sans text-sm font-semibold tracking-normal">{s.label}</h2>
-                    <span className="rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground tabular">{cards.length}</span>
+                  <header className="flex h-11 items-center gap-2 px-3">
+                    <span className="size-2 rounded-full" style={{ background: statusColor(s.value) }} />
+                    <h2 className="text-[13px] font-medium">{s.label}</h2>
+                    <span className="text-xs text-muted-foreground tabular">{cards.length}</span>
                     <Button
                       variant="ghost" size="icon-sm" className="ml-auto size-7"
                       aria-label={`Add to ${s.label}`} onClick={() => openNew(s.value)}
@@ -269,7 +269,7 @@ export function BoardPage() {
                       <Plus />
                     </Button>
                   </header>
-                  <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-2.5 pb-3">
+                  <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
                     {cards.map((app) => (
                       <div
                         key={app.id}
@@ -292,7 +292,7 @@ export function BoardPage() {
                     ))}
                     {isTarget && dropTarget?.beforeId === null && <DropLine />}
                     {cards.length === 0 && !isTarget && (
-                      <p className="grid flex-1 place-items-center rounded-lg border-2 border-dashed py-8 text-xs text-muted-foreground">
+                      <p className="grid flex-1 place-items-center rounded-md border border-dashed py-8 text-xs text-muted-foreground">
                         {s.hint}
                       </p>
                     )}
@@ -333,7 +333,7 @@ export function BoardPage() {
 }
 
 function DropLine() {
-  return <div className="mb-2.5 h-1 rounded-full bg-primary" />;
+  return <div className="mb-2 h-0.5 rounded-full bg-primary" />;
 }
 
 function ListView({ apps, onMove }: { apps: Application[]; onMove: (app: Application, status: Status) => void }) {
@@ -341,23 +341,23 @@ function ListView({ apps, onMove }: { apps: Application[]; onMove: (app: Applica
     (a, b) => (b.applied_on ?? b.created_at).localeCompare(a.applied_on ?? a.created_at),
   );
   return (
-    <div className="card-soft overflow-x-auto rounded-xl">
+    <div className="card-soft overflow-x-auto rounded-lg">
       <table className="w-full min-w-[52rem] text-sm">
-        <thead className="border-b text-left text-xs text-muted-foreground">
+        <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
           <tr>
-            <th className="px-4 py-3 font-semibold">Role</th>
-            <th className="px-4 py-3 font-semibold">Status</th>
-            <th className="px-4 py-3 font-semibold">Source</th>
-            <th className="px-4 py-3 font-semibold">Applied</th>
-            <th className="px-4 py-3 font-semibold">Next step</th>
-            <th className="px-4 py-3 text-right font-semibold">Salary</th>
+            <th className="px-4 py-2.5 font-medium">Role</th>
+            <th className="px-4 py-2.5 font-medium">Status</th>
+            <th className="px-4 py-2.5 font-medium">Source</th>
+            <th className="px-4 py-2.5 font-medium">Applied</th>
+            <th className="px-4 py-2.5 font-medium">Next step</th>
+            <th className="px-4 py-2.5 text-right font-medium">Salary</th>
           </tr>
         </thead>
         <tbody>
           {sorted.map((a) => (
             <tr key={a.id} className={cn('border-b last:border-0 hover:bg-muted/50', a.archived && 'opacity-60')}>
               <td className="max-w-72 px-4 py-3">
-                <Link to={`/applications/${a.id}`} className="block truncate font-semibold hover:text-primary">{a.role}</Link>
+                <Link to={`/applications/${a.id}`} className="block truncate font-medium hover:underline">{a.role}</Link>
                 <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
                   <span className={cn('size-1.5 rounded-full', PRIORITY_DOT[a.priority])} />
                   {a.company}{a.location ? ` · ${a.location}` : ''}
@@ -369,7 +369,7 @@ function ListView({ apps, onMove }: { apps: Application[]; onMove: (app: Applica
                   <Select
                     value={a.status}
                     onChange={(e) => onMove(a, e.target.value as Status)}
-                    className="h-8 rounded-full border pl-7 text-xs font-semibold"
+                    className="h-7 pl-6 text-xs"
                     aria-label={`Status of ${a.company}`}
                   >
                     {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -380,7 +380,7 @@ function ListView({ apps, onMove }: { apps: Application[]; onMove: (app: Applica
               <td className="px-4 py-3 whitespace-nowrap text-muted-foreground tabular">{formatDay(a.applied_on, 'd MMM yy') || '—'}</td>
               <td className="max-w-56 px-4 py-3">
                 {a.next_action_on ? (
-                  <span className={cn('block truncate', isOverdue(a.next_action_on) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+                  <span className={cn('block truncate', isOverdue(a.next_action_on) ? 'font-medium text-destructive' : 'text-muted-foreground')}>
                     {a.next_action || 'Next step'} · {relativeDay(a.next_action_on)}
                   </span>
                 ) : <span className="text-muted-foreground">—</span>}

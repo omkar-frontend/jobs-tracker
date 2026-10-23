@@ -6,7 +6,7 @@ export function StatusDot({ status, className }: { status: Status; className?: s
   return (
     <span
       aria-hidden
-      className={cn('inline-block size-2 shrink-0 rounded-full', className)}
+      className={cn('inline-block size-1.5 shrink-0 rounded-full', className)}
       style={{ background: statusColor(status) }}
     />
   );
@@ -16,10 +16,11 @@ export function StatusDot({ status, className }: { status: Status; className?: s
 export function StatusBadge({ status, className }: { status: Status; className?: string }) {
   return (
     <span
-      className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', className)}
+      className={cn('inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap', className)}
       style={{
-        background: `color-mix(in oklab, ${statusColor(status)} 15%, transparent)`,
-        color: `color-mix(in oklab, ${statusColor(status)} 75%, var(--foreground))`,
+        background: `color-mix(in oklab, ${statusColor(status)} 9%, transparent)`,
+        borderColor: `color-mix(in oklab, ${statusColor(status)} 22%, transparent)`,
+        color: `color-mix(in oklab, ${statusColor(status)} 65%, var(--foreground))`,
       }}
     >
       <StatusDot status={status} />

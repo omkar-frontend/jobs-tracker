@@ -35,13 +35,13 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">{format(new Date(), 'EEEE, d MMMM')}</p>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="text-xl font-semibold tracking-tight">
             {greeting()}{firstName ? `, ${firstName}` : ''}
           </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">{format(new Date(), 'EEEE, d MMMM')} · here's where your search stands</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" asChild><Link to="/board">Open board <ArrowRight /></Link></Button>
+          <Button variant="outline" asChild><Link to="/board">Open board</Link></Button>
           <Button onClick={() => setFormOpen(true)}><Plus /> Add application</Button>
         </div>
       </div>
@@ -52,9 +52,9 @@ export function DashboardPage() {
         </EmptyState>
       ) : loading && !data ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
-          <Skeleton className="h-72 rounded-xl sm:col-span-2" />
-          <Skeleton className="h-72 rounded-xl sm:col-span-2" />
+          {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-lg" />)}
+          <Skeleton className="h-72 rounded-lg sm:col-span-2" />
+          <Skeleton className="h-72 rounded-lg sm:col-span-2" />
         </div>
       ) : data && data.stats.total === 0 && data.stats.funnel.applied === 0 ? (
         <EmptyState icon={Briefcase} title="Nothing tracked yet" action={<Button onClick={() => setFormOpen(true)}><Plus /> Add your first application</Button>}>
@@ -68,25 +68,25 @@ export function DashboardPage() {
             <Card>
               <CardHeader className="flex-row items-center justify-between gap-2">
                 <div>
-                  <CardTitle className="flex items-center gap-2 text-lg"><BellRing className="size-4 text-primary" /> Follow-ups</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><BellRing className="size-4 text-muted-foreground" /> Follow-ups</CardTitle>
                   <CardDescription>Next steps due in the coming week</CardDescription>
                 </div>
               </CardHeader>
               {data.followups.length === 0 ? (
-                <p className="rounded-lg bg-muted/60 px-4 py-6 text-center text-sm text-muted-foreground">
+                <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
                   Nothing due. Set a "next step" on an application to see it here.
                 </p>
               ) : (
                 <ul className="-mx-2 divide-y">
                   {data.followups.map((f) => (
                     <li key={f.id}>
-                      <Link to={`/applications/${f.id}`} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-muted/60">
+                      <Link to={`/applications/${f.id}`} className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-muted/60">
                         <StatusDot status={f.status} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{f.next_action || 'Follow up'}</span>
+                          <span className="block truncate text-sm font-medium">{f.next_action || 'Follow up'}</span>
                           <span className="block truncate text-xs text-muted-foreground">{f.company} · {f.role}</span>
                         </span>
-                        <span className={cn('shrink-0 text-xs font-semibold', isOverdue(f.next_action_on) ? 'text-destructive' : 'text-muted-foreground')}>
+                        <span className={cn('shrink-0 text-xs', isOverdue(f.next_action_on) ? 'font-medium text-destructive' : 'text-muted-foreground')}>
                           {f.next_action_on && relativeDay(f.next_action_on)}
                         </span>
                       </Link>
@@ -99,25 +99,25 @@ export function DashboardPage() {
             <Card>
               <CardHeader className="flex-row items-center justify-between gap-2">
                 <div>
-                  <CardTitle className="flex items-center gap-2 text-lg"><CalendarClock className="size-4 text-primary" /> Upcoming interviews</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-muted-foreground" /> Upcoming interviews</CardTitle>
                   <CardDescription>The next two weeks</CardDescription>
                 </div>
                 <Button variant="ghost" size="sm" asChild><Link to="/interviews">All <ArrowRight /></Link></Button>
               </CardHeader>
               {data.interviews.length === 0 ? (
-                <p className="rounded-lg bg-muted/60 px-4 py-6 text-center text-sm text-muted-foreground">
+                <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
                   No interviews scheduled. Add rounds from an application's page.
                 </p>
               ) : (
                 <ul className="-mx-2 divide-y">
                   {data.interviews.map((i) => (
-                    <li key={i.id} className="flex items-center gap-3 px-2 py-2.5">
-                      <span className="grid w-12 shrink-0 place-items-center rounded-lg bg-secondary py-1 text-secondary-foreground">
-                        <span className="text-[10px] font-semibold uppercase">{i.scheduled_at && format(new Date(i.scheduled_at), 'MMM')}</span>
-                        <span className="font-display text-lg leading-none font-bold">{i.scheduled_at && format(new Date(i.scheduled_at), 'd')}</span>
+                    <li key={i.id} className="flex items-center gap-3 px-2 py-2">
+                      <span className="grid w-11 shrink-0 place-items-center rounded-md border py-1">
+                        <span className="text-[10px] font-medium text-muted-foreground uppercase">{i.scheduled_at && format(new Date(i.scheduled_at), 'MMM')}</span>
+                        <span className="text-base leading-none font-semibold tabular">{i.scheduled_at && format(new Date(i.scheduled_at), 'd')}</span>
                       </span>
-                      <Link to={`/applications/${i.application_id}`} className="min-w-0 flex-1 hover:text-primary">
-                        <span className="block truncate text-sm font-semibold">{i.title}</span>
+                      <Link to={`/applications/${i.application_id}`} className="group min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{i.title}</span>
                         <span className="block truncate text-xs text-muted-foreground">
                           {i.application?.company} · {KIND_LABEL[i.kind]} · {formatWhen(i.scheduled_at)}
                         </span>
@@ -161,16 +161,16 @@ function StatTiles({ stats }: { stats: Stats }) {
     { icon: CalendarClock, label: 'Interviews, next 7 days', value: stats.interviews_next_7_days, sub: `${stats.followups_due} follow-up${stats.followups_due === 1 ? '' : 's'} due today or earlier` },
   ];
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {tiles.map(({ icon: Icon, label, value, sub, meter }, i) => (
-        <Card key={label} className="animate-rise gap-2" style={{ animationDelay: `${i * 0.05}s` }}>
-          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Icon className="size-4" /> {label}
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map(({ icon: Icon, label, value, sub, meter }) => (
+        <Card key={label} className="gap-1.5 p-4">
+          <p className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
+            {label} <Icon className="size-4" />
           </p>
-          <p className="font-display text-4xl font-bold tabular">{value}</p>
+          <p className="text-2xl font-semibold tracking-tight tabular">{value}</p>
           {meter !== undefined && (
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={1} aria-valuenow={meter} aria-label="Weekly goal progress">
-              <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${meter * 100}%` }} />
+            <div className="h-1 overflow-hidden rounded-[2px] bg-muted" role="meter" aria-valuemin={0} aria-valuemax={1} aria-valuenow={meter} aria-label="Weekly goal progress">
+              <div className="h-full rounded-[2px] bg-primary transition-[width] duration-700" style={{ width: `${meter * 100}%` }} />
             </div>
           )}
           <p className="text-xs text-muted-foreground">{sub}</p>
@@ -188,16 +188,16 @@ function WeeklyChart({ stats, className }: { stats: Stats; className?: string })
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle className="text-lg">Applications per week</CardTitle>
+        <CardTitle>Applications per week</CardTitle>
         <CardDescription>{total} in the last 12 weeks · dashed line is your goal of {goal}</CardDescription>
       </CardHeader>
-      <div className="relative h-48">
+      <div className="relative h-40">
         <div
           aria-hidden
           className="absolute inset-x-0 border-t-2 border-dashed border-muted-foreground/40"
           style={{ bottom: `${(goal / max) * 100}%` }}
         />
-        <div className="absolute inset-0 flex items-end gap-1.5" role="list" aria-label="Applications per week">
+        <div className="absolute inset-0 flex items-end gap-1" role="list" aria-label="Applications per week">
           {stats.weekly.map((w, i) => {
             const label = `Week of ${format(parseISO(w.week_start), 'd MMM')}: ${w.count} application${w.count === 1 ? '' : 's'}`;
             const current = i === stats.weekly.length - 1;
@@ -208,7 +208,7 @@ function WeeklyChart({ stats, className }: { stats: Stats; className?: string })
                   <div role="listitem" aria-label={label} tabIndex={0} className="group flex h-full flex-1 flex-col justify-end outline-none">
                     <div
                       className={cn(
-                        'w-full rounded-t-[4px] transition-colors',
+                        'mx-auto w-full max-w-4 rounded-t-[2px] transition-colors',
                         current ? 'bg-primary' : 'bg-primary/45 group-hover:bg-primary/70 group-focus-visible:bg-primary/70',
                       )}
                       style={{ height: w.count ? `${(w.count / max) * 100}%` : 2 }}
@@ -241,7 +241,7 @@ function Funnel({ stats, className }: { stats: Stats; className?: string }) {
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle className="text-lg">Funnel</CardTitle>
+        <CardTitle>Funnel</CardTitle>
         <CardDescription>Furthest stage each application reached, rejections included</CardDescription>
       </CardHeader>
       <ol className="space-y-3.5">
@@ -254,8 +254,8 @@ function Funnel({ stats, className }: { stats: Stats; className?: string }) {
                 {i > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{pct(s.n, steps[i - 1]!.n)}% of previous</span>}
               </span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${(s.n / top) * 100}%`, opacity: 1 - i * 0.15 }} />
+            <div className="h-1.5 overflow-hidden rounded-[2px] bg-muted">
+              <div className="h-full rounded-[2px] bg-primary transition-[width] duration-700" style={{ width: `${(s.n / top) * 100}%`, opacity: 1 - i * 0.15 }} />
             </div>
           </li>
         ))}
@@ -269,7 +269,7 @@ function StatusBreakdown({ stats }: { stats: Stats }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Where things stand</CardTitle>
+        <CardTitle>Where things stand</CardTitle>
         <CardDescription>Current column of every application not archived</CardDescription>
       </CardHeader>
       <ul className="space-y-2.5">
@@ -278,8 +278,8 @@ function StatusBreakdown({ stats }: { stats: Stats }) {
           return (
             <li key={s.value} className="grid grid-cols-[7.5rem_1fr_2rem] items-center gap-3 text-sm">
               <StatusBadge status={s.value} className="justify-self-start" />
-              <div className="h-2 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-foreground/35" style={{ width: `${(n / max) * 100}%` }} />
+              <div className="h-1.5 overflow-hidden rounded-[2px] bg-muted">
+                <div className="h-full rounded-[2px] bg-foreground/35" style={{ width: `${(n / max) * 100}%` }} />
               </div>
               <span className="text-right font-semibold tabular">{n}</span>
             </li>
@@ -294,11 +294,11 @@ function SourceTable({ stats }: { stats: Stats }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Best channels</CardTitle>
+        <CardTitle>Best channels</CardTitle>
         <CardDescription>Which sources turn applications into replies</CardDescription>
       </CardHeader>
       {stats.sources.length === 0 ? (
-        <p className="rounded-lg bg-muted/60 px-4 py-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
           Apply to a few jobs and the channels that work will show up here.
         </p>
       ) : (
@@ -321,8 +321,8 @@ function SourceTable({ stats }: { stats: Stats }) {
                   <td className="py-2.5 text-right tabular">{s.responded}</td>
                   <td className="py-2.5 pl-4">
                     <div className="flex items-center gap-2">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full bg-primary" style={{ width: `${rate}%` }} />
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-muted">
+                        <div className="h-full rounded-[2px] bg-primary" style={{ width: `${rate}%` }} />
                       </div>
                       <span className="w-9 text-right text-xs font-semibold tabular">{rate}%</span>
                     </div>

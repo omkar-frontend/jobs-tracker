@@ -4,27 +4,23 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold transition-all duration-200 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 active:scale-[0.97] cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1 focus-visible:ring-offset-background cursor-pointer",
   {
     variants: {
       variant: {
-        default:
-          'bg-primary text-primary-foreground shadow-[0_10px_24px_-12px_var(--primary)] hover:brightness-105 hover:-translate-y-0.5',
-        secondary:
-          'bg-secondary text-secondary-foreground hover:brightness-[0.98] hover:-translate-y-0.5',
-        outline:
-          'border-2 border-border bg-card/60 backdrop-blur hover:bg-accent hover:text-accent-foreground',
-        ghost: 'hover:bg-accent/60 hover:text-accent-foreground',
-        soft: 'bg-muted text-foreground hover:bg-accent/70',
-        destructive:
-          'bg-destructive text-destructive-foreground hover:brightness-110',
-        link: 'text-primary underline-offset-4 hover:underline rounded-md',
+        default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        outline: 'border bg-card shadow-xs hover:bg-muted',
+        ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        soft: 'bg-muted text-foreground hover:bg-muted/70',
+        destructive: 'bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90',
+        link: 'text-primary-text underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-5 has-[>svg]:px-4',
-        sm: 'h-8 px-3.5 text-xs has-[>svg]:px-3',
-        lg: 'h-12 px-7 text-base has-[>svg]:px-6',
-        icon: 'size-10',
+        default: 'h-9 px-3.5 has-[>svg]:px-3',
+        sm: 'h-8 px-3 text-[13px] has-[>svg]:px-2.5',
+        lg: 'h-10 px-5 has-[>svg]:px-4',
+        icon: 'size-9',
         'icon-sm': 'size-8',
       },
     },

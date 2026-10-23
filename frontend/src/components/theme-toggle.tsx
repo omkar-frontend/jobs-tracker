@@ -6,26 +6,18 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useTheme, type Theme } from '@/components/theme-provider';
 
-export function ThemeToggle() {
+export function ThemeToggle({ align = 'end' }: { align?: 'start' | 'end' }) {
   const { theme, resolved, setTheme } = useTheme();
+  const Icon = resolved === 'dark' ? Moon : Sun;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" aria-label="Change theme" className="relative overflow-hidden">
-          <Sun
-            className={`size-4 transition-all duration-500 ${
-              resolved === 'dark' ? '-rotate-90 scale-0 opacity-0' : 'rotate-0 scale-100 opacity-100'
-            }`}
-          />
-          <Moon
-            className={`absolute size-4 transition-all duration-500 ${
-              resolved === 'dark' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'
-            }`}
-          />
+        <Button variant="ghost" size="icon-sm" aria-label="Change theme">
+          <Icon />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align={align}>
         <DropdownMenuLabel>Theme</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>
           <DropdownMenuRadioItem value="light">

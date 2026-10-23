@@ -36,8 +36,8 @@ export function ApplicationCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       className={cn(
-        'group card-soft relative cursor-grab rounded-lg p-3.5 transition-[transform,opacity,box-shadow] active:cursor-grabbing',
-        'hover:-translate-y-0.5 hover:shadow-md',
+        'group relative cursor-grab rounded-md border bg-card p-3 shadow-xs transition-[border-color,opacity] active:cursor-grabbing',
+        'hover:border-foreground/20',
         dragging && 'opacity-40',
       )}
     >
@@ -45,7 +45,7 @@ export function ApplicationCard({
         <div className="min-w-0 flex-1">
           <Link
             to={`/applications/${app.id}`}
-            className="block truncate text-sm font-semibold hover:text-primary after:absolute after:inset-0"
+            className="block truncate text-[13px] font-medium after:absolute after:inset-0"
             draggable={false}
           >
             {app.role}
@@ -84,17 +84,17 @@ export function ApplicationCard({
       </div>
 
       {(where || salary) && (
-        <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {where && <span className="flex min-w-0 items-center gap-1"><MapPin className="size-3 shrink-0" /><span className="truncate">{where}</span></span>}
-          {salary && <span className="tabular font-medium text-foreground/80">{salary}</span>}
+          {salary && <span className="tabular text-foreground/80">{salary}</span>}
         </div>
       )}
 
       {(app.next_action_on || app.applied_on) && (
-        <div className="mt-2.5 flex items-center justify-between gap-2 border-t pt-2.5 text-xs">
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t pt-2 text-xs">
           {app.next_action_on ? (
             <span
-              className={cn('flex min-w-0 items-center gap-1 font-medium', overdue ? 'text-destructive' : 'text-muted-foreground')}
+              className={cn('flex min-w-0 items-center gap-1', overdue ? 'font-medium text-destructive' : 'text-muted-foreground')}
               title={app.next_action ?? 'Next step'}
             >
               <CalendarClock className="size-3 shrink-0" />

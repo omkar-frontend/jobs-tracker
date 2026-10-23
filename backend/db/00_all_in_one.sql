@@ -1,8 +1,8 @@
 -- ============================================================================
 --  Callback (job tracker) - 00_all_in_one.sql
---  01_schema.sql + 02_functions.sql + 03_rls.sql, in order. Paste this whole
---  file into the Supabase SQL editor and run it once. It is idempotent, so
---  re-running it later is safe and doubles as the upgrade path.
+--  01_schema + 02_functions + 03_rls + 04_notifications, in order. Paste this
+--  whole file into the Supabase SQL editor and run it. It is idempotent, so
+--  re-running it is safe and doubles as the upgrade path.
 --
 --  Then: Project Settings -> API -> Exposed schemas -> add `job_tracker`.
 -- ============================================================================
@@ -177,6 +177,72 @@ create table if not exists job_tracker.contacts (
 
 create index if not exists contacts_user_idx on job_tracker.contacts (user_id, name);
 create index if not exists contacts_app_idx  on job_tracker.contacts (application_id);
+
+-- ----------------------------------------------------------------------------
+-- Notifications
+--
+-- When to notify lives on the profile, next to the time zone it is read in.
+-- `alter ... add column if not exists`, so re-running this file upgrades a
+-- database created before notifications existed.
+-- ----------------------------------------------------------------------------
+alter table job_tracker.profiles
+  -- IANA name. Decides what "today", "tomorrow" and "9 AM" mean for this person.
+  -- Length only here; validity is checked by the validate_timezone trigger below.
+  add column if not exists timezone text not null default 'UTC'
+    check (char_length(timezone) between 1 and 64),
+  add column if not exists notifications_enabled boolean not null default false,
+  add column if not exists notification_hour smallint not null default 9
+    check (notification_hour between 0 and 23);
+
+comment on column job_tracker.profiles.notification_hour is
+  'Local hour (0-23, in profiles.timezone) for the daily notification.';
+
+-- One row per installed browser that agreed to be notified. Push is per device,
+-- not per person: a phone and a laptop each get their own endpoint and keys.
+create table if not exists job_tracker.push_subscriptions (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid        not null references auth.users (id) on delete cascade,
+  -- Unique across everyone: a browser profile handed to another account moves.
+  endpoint      text        not null unique check (char_length(endpoint) between 8 and 2000),
+  p256dh        text        not null check (char_length(p256dh) <= 255),
+  auth          text        not null check (char_length(auth) <= 255),
+  user_agent    text        check (char_length(user_agent) <= 400),
+  created_at    timestamptz not null default now(),
+  last_sent_at  timestamptz,
+  -- What the last push was about; for answering "why did I get that?".
+  last_kind     text,
+  -- Counted rather than deleted on first failure: a 5xx is not a dead device.
+  failure_count smallint    not null default 0
+);
+
+create index if not exists push_subscriptions_user_idx on job_tracker.push_subscriptions (user_id);
+
+comment on table job_tracker.push_subscriptions is
+  'One row per browser install that accepted notifications.';
+
+-- A junk zone would make now() at time zone ... raise inside the sender and
+-- stall everyone's notifications, so it is refused at the door. The check is
+-- inline (not a helper call) because a trigger runs as the invoking role, and
+-- `authenticated` has no EXECUTE on helpers in this schema.
+create or replace function job_tracker.tg_validate_timezone()
+returns trigger
+language plpgsql
+as $$
+begin
+  begin
+    perform now() at time zone new.timezone;
+  exception when others then
+    raise exception 'not a valid IANA time zone: %', new.timezone
+      using errcode = '22023', hint = 'Try something like Europe/London or Asia/Kolkata.';
+  end;
+  return new;
+end;
+$$;
+
+drop trigger if exists validate_timezone on job_tracker.profiles;
+create trigger validate_timezone
+  before insert or update of timezone on job_tracker.profiles
+  for each row execute function job_tracker.tg_validate_timezone();
 
 -- ----------------------------------------------------------------------------
 -- updated_at maintenance
@@ -474,6 +540,11 @@ grant select, insert, update, delete on job_tracker.contacts     to authenticate
 -- No INSERT, UPDATE or DELETE, so the history cannot be rewritten.
 grant select on job_tracker.status_events to authenticated;
 
+-- push_subscriptions: your own devices. Sending never goes through this grant;
+-- the sender reaches the table only through SECURITY DEFINER functions in
+-- 04_notifications.sql.
+grant select, insert, update, delete on job_tracker.push_subscriptions to authenticated;
+
 -- ----------------------------------------------------------------------------
 -- 2. Function privileges
 --
@@ -516,6 +587,7 @@ alter table job_tracker.applications  enable row level security;
 alter table job_tracker.status_events enable row level security;
 alter table job_tracker.interviews    enable row level security;
 alter table job_tracker.contacts      enable row level security;
+alter table job_tracker.push_subscriptions enable row level security;
 
 -- ---------- profiles -------------------------------------------------------
 drop policy if exists "profiles: read own" on job_tracker.profiles;
@@ -542,7 +614,7 @@ do $do$
 declare
   t text;
 begin
-  foreach t in array array['applications','interviews','contacts'] loop
+  foreach t in array array['applications','interviews','contacts','push_subscriptions'] loop
     execute format('drop policy if exists "%1$s: read own"   on job_tracker.%1$I', t);
     execute format('drop policy if exists "%1$s: insert own" on job_tracker.%1$I', t);
     execute format('drop policy if exists "%1$s: update own" on job_tracker.%1$I', t);
@@ -585,4 +657,163 @@ alter default privileges in schema job_tracker revoke all on functions from anon
 -- ----------------------------------------------------------------------------
 
 -- 6. Make PostgREST pick up the new tables and functions right away.
+notify pgrst, 'reload schema';
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  04_notifications.sql
+
+-- ============================================================================
+--  Callback (job tracker) - 04_notifications.sql
+--
+--  The daily notification. Run after 01-03 (00_all_in_one.sql includes it).
+--  Idempotent.
+--
+--  WHO CAN CALL WHAT
+--    Everything here is SECURITY DEFINER and executable ONLY by service_role,
+--    the key the scheduled sender (backend/scripts/send-notifications.js)
+--    runs with. Picking who is due means reading across users, so a signed-in
+--    client must never reach these. The API server holds no service-role key.
+-- ============================================================================
+
+-- The sender runs as service_role, and this schema was created by hand, so
+-- nothing has granted that role even a look inside. USAGE only: it can reach
+-- the three functions granted below and has no rights on any table.
+grant usage on schema job_tracker to service_role;
+
+-- ----------------------------------------------------------------------------
+-- due_notifications() : who should get a notification right now, and about what.
+--
+-- Gates for every kind (in `timed`):
+--   notifications on, a live device, their chosen hour in their own time zone
+--   (a two-hour window, because hosted schedulers run late), and nothing sent
+--   to that device yet today. The sender can therefore run every half hour and
+--   never send twice in a day.
+--
+-- Then the first of these that has something to say, in priority order:
+--   interview     a pending round later today or tomorrow
+--   followups     next steps due today or overdue, on live applications
+--   weekly_recap  Mondays only: last week's applications against the goal
+--
+-- Nothing to say means no row: a quiet day sends nothing. Copy is written by
+-- the sender; this function decides and measures.
+-- ----------------------------------------------------------------------------
+create or replace function job_tracker.due_notifications()
+returns table (
+  user_id         uuid,
+  display_name    text,
+  timezone        text,
+  subscription_id uuid,
+  endpoint        text,
+  p256dh          text,
+  auth            text,
+  kind            text,
+  data            jsonb
+)
+language sql
+stable
+security definer
+set search_path = job_tracker, pg_temp
+as $$
+  with timed as (
+    select p.id as user_id, p.display_name, p.timezone, p.weekly_goal,
+           s.id as subscription_id, s.endpoint, s.p256dh, s.auth,
+           (now() at time zone p.timezone)::date as today
+    from profiles p
+    join push_subscriptions s on s.user_id = p.id
+    cross join lateral (select now() at time zone p.timezone as local_now) t
+    where p.notifications_enabled
+      and s.failure_count < 5
+      and extract(hour from t.local_now)::int between p.notification_hour and p.notification_hour + 1
+      and (s.last_sent_at is null
+           or (s.last_sent_at at time zone p.timezone)::date < t.local_now::date)
+  )
+  select t.user_id, t.display_name, t.timezone, t.subscription_id, t.endpoint, t.p256dh, t.auth,
+         pick.kind, pick.data
+  from timed t
+  left join lateral (
+    select jsonb_build_object(
+             'company', a.company,
+             'title', i.title,
+             'at', i.scheduled_at,
+             'day', case when (i.scheduled_at at time zone t.timezone)::date = t.today then 'today' else 'tomorrow' end,
+             'count', count(*) over ()
+           ) as data
+    from interviews i
+    join applications a on a.id = i.application_id
+    where i.user_id = t.user_id
+      and i.outcome = 'pending'
+      and i.scheduled_at > now()
+      and (i.scheduled_at at time zone t.timezone)::date <= t.today + 1
+    order by i.scheduled_at
+    limit 1
+  ) iv on true
+  left join lateral (
+    select jsonb_build_object(
+             'company', a.company,
+             'next_action', a.next_action,
+             'overdue', a.next_action_on < t.today,
+             'count', count(*) over ()
+           ) as data
+    from applications a
+    where a.user_id = t.user_id
+      and not a.archived
+      and a.status not in ('rejected', 'ghosted')
+      and a.next_action_on <= t.today
+    order by a.next_action_on, a.created_at
+    limit 1
+  ) fu on true
+  left join lateral (
+    select jsonb_build_object(
+             'applied', count(*) filter (where a.applied_on >= t.today - 7 and a.applied_on < t.today),
+             'goal', t.weekly_goal
+           ) as data
+    from applications a
+    where a.user_id = t.user_id
+      and extract(isodow from t.today) = 1
+  ) wk on extract(isodow from t.today) = 1
+  cross join lateral (
+    select case
+             when iv.data is not null then 'interview'
+             when fu.data is not null then 'followups'
+             when wk.data is not null then 'weekly_recap'
+           end as kind,
+           coalesce(iv.data, fu.data, wk.data) as data
+  ) pick
+  where pick.kind is not null;
+$$;
+
+revoke all on function job_tracker.due_notifications() from public, anon, authenticated;
+grant execute on function job_tracker.due_notifications() to service_role;
+
+-- ----------------------------------------------------------------------------
+-- Sender bookkeeping. Same rule: service_role only.
+-- ----------------------------------------------------------------------------
+create or replace function job_tracker.record_notification(p_id uuid, p_ok boolean, p_kind text)
+returns void
+language sql
+security definer
+set search_path = job_tracker, pg_temp
+as $$
+  update push_subscriptions
+     set last_sent_at  = case when p_ok then now() else last_sent_at end,
+         last_kind     = case when p_ok then p_kind else last_kind end,
+         failure_count = case when p_ok then 0 else failure_count + 1 end
+   where id = p_id;
+$$;
+
+revoke all on function job_tracker.record_notification(uuid, boolean, text) from public, anon, authenticated;
+grant execute on function job_tracker.record_notification(uuid, boolean, text) to service_role;
+
+-- Forget a device the push service reports as gone (404 / 410).
+create or replace function job_tracker.forget_push(p_id uuid)
+returns void
+language sql
+security definer
+set search_path = job_tracker, pg_temp
+as $$
+  delete from push_subscriptions where id = p_id;
+$$;
+
+revoke all on function job_tracker.forget_push(uuid) from public, anon, authenticated;
+grant execute on function job_tracker.forget_push(uuid) to service_role;
+
 notify pgrst, 'reload schema';

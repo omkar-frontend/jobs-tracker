@@ -52,7 +52,7 @@ export function ContactsPage() {
           {error.message}
         </EmptyState>
       ) : loading && !data ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-36 rounded-lg" />)}</div>
       ) : (data ?? []).length === 0 ? (
         <EmptyState icon={Users} title="No contacts yet">
           A referral is the best channel there is. Keep the people who can give one here.
@@ -63,7 +63,7 @@ export function ContactsPage() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((c) => (
             <ContactCard
-              key={c.id} contact={c} showApplication className="card-soft rounded-xl p-4"
+              key={c.id} contact={c} showApplication className="card-soft rounded-lg p-4"
               onEdit={() => { setEditing(c); setFormOpen(true); }} onDelete={() => remove(c)}
             />
           ))}

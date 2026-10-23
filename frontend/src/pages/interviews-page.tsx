@@ -77,7 +77,7 @@ export function InterviewsPage() {
           {error.message}
         </EmptyState>
       ) : loading && !data ? (
-        <div className="space-y-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
+        <div className="space-y-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}</div>
       ) : (data ?? []).length === 0 ? (
         <EmptyState icon={CalendarClock} title={scope === 'upcoming' ? 'No interviews coming up' : 'No past interviews'}>
           {scope === 'upcoming'
@@ -89,16 +89,16 @@ export function InterviewsPage() {
           {data!.map((i) => {
             const when = i.scheduled_at ? new Date(i.scheduled_at) : null;
             return (
-              <li key={i.id} className="card-soft flex flex-wrap items-center gap-4 rounded-xl p-4">
+              <li key={i.id} className="card-soft flex flex-wrap items-center gap-4 rounded-lg px-4 py-3">
                 <span className={cn(
-                  'grid w-14 shrink-0 place-items-center rounded-lg py-1.5',
-                  scope === 'upcoming' ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground',
+                  'grid w-11 shrink-0 place-items-center rounded-md border py-1',
+                  scope === 'past' && 'text-muted-foreground',
                 )}>
-                  <span className="text-[10px] font-semibold uppercase">{when ? format(when, 'MMM') : 'TBD'}</span>
-                  <span className="font-display text-xl leading-none font-bold">{when ? format(when, 'd') : '—'}</span>
+                  <span className="text-[10px] font-medium text-muted-foreground uppercase">{when ? format(when, 'MMM') : 'TBD'}</span>
+                  <span className="text-base leading-none font-semibold tabular">{when ? format(when, 'd') : '—'}</span>
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{i.title}</p>
+                  <p className="truncate text-sm font-medium">{i.title}</p>
                   {i.application && (
                     <Link to={`/applications/${i.application.id}`} className="flex items-center gap-1.5 truncate text-sm text-muted-foreground hover:text-primary">
                       <StatusDot status={i.application.status} /> {i.application.company} · {i.application.role}
@@ -112,7 +112,7 @@ export function InterviewsPage() {
                   <Select
                     value={i.outcome}
                     onChange={(e) => void setOutcome(i, e.target.value as Outcome)}
-                    className="h-9 w-36 rounded-full border text-xs font-semibold"
+                    className="h-8 w-36 text-xs"
                     aria-label={`Outcome of ${i.title}`}
                   >
                     {OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

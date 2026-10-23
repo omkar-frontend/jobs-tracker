@@ -4,15 +4,78 @@
     {
       "name": "callback-api",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["PORT=5012", "FRONTEND_URL=http://localhost:5184", "npm", "--prefix", "backend", "run", "dev"],
+      "runtimeArgs": [
+        "PORT=5012",
+        "FRONTEND_URL=http://localhost:5184",
+        "npm",
+        "--prefix",
+        "backend",
+        "run",
+        "dev"
+      ],
       "port": 5012,
       "autoPort": false
     },
     {
       "name": "callback-web",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["VITE_BACKEND_URL=http://localhost:5012", "npm", "--prefix", "frontend", "run", "dev", "--", "--port", "5184", "--strictPort"],
+      "runtimeArgs": [
+        "VITE_BACKEND_URL=http://localhost:5012",
+        "npm",
+        "--prefix",
+        "frontend",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5184",
+        "--strictPort"
+      ],
       "port": 5184,
+      "autoPort": false
+    },
+    {
+      "name": "mock-supabase",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/private/tmp/claude-502/-Users-Personal-Documents-Pro-JT/4185f035-f873-4cfa-ae91-fac496e11d20/scratchpad/mock/mock-supabase.mjs"
+      ],
+      "port": 54999,
+      "autoPort": false
+    },
+    {
+      "name": "mock-api",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "PORT=5102",
+        "FRONTEND_URL=http://localhost:5194",
+        "SUPABASE_URL=http://localhost:54999",
+        "SUPABASE_ANON_KEY=mock",
+        "node",
+        "--env-file-if-exists=backend/.env",
+        "backend/src/server.js"
+      ],
+      "port": 5102,
+      "autoPort": false
+    },
+    {
+      "name": "mock-web",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "VITE_BACKEND_URL=http://localhost:5102",
+        "VITE_SUPABASE_URL=http://localhost:54999",
+        "VITE_SUPABASE_ANON_KEY=mock",
+        "npm",
+        "--prefix",
+        "frontend",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5194",
+        "--strictPort"
+      ],
+      "port": 5194,
       "autoPort": false
     }
   ]

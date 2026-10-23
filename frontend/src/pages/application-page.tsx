@@ -49,10 +49,10 @@ export function ApplicationPage() {
   if (loading && !data) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-24 rounded-lg" />
         <div className="grid gap-4 lg:grid-cols-3">
-          <Skeleton className="h-72 rounded-xl lg:col-span-2" />
-          <Skeleton className="h-72 rounded-xl" />
+          <Skeleton className="h-72 rounded-lg lg:col-span-2" />
+          <Skeleton className="h-72 rounded-lg" />
         </div>
       </div>
     );
@@ -137,8 +137,8 @@ export function ApplicationPage() {
             <StatusBadge status={app.status} />
             {app.archived && <Badge variant="outline">Archived</Badge>}
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{app.role}</h1>
-          <p className="text-lg text-muted-foreground">{app.company}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-balance">{app.role}</h1>
+          <p className="text-sm text-muted-foreground">{app.company}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select
@@ -173,11 +173,11 @@ export function ApplicationPage() {
 
       {app.next_action_on && (
         <div className={cn(
-          'flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm',
-          isOverdue(app.next_action_on) ? 'border-destructive/40 bg-destructive/10' : 'bg-secondary/60',
+          'flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm',
+          isOverdue(app.next_action_on) ? 'border-destructive/30 bg-destructive/5' : 'bg-card',
         )}>
           <CalendarClock className="size-4 shrink-0" />
-          <span className="font-semibold">{app.next_action || 'Next step'}</span>
+          <span className="font-medium">{app.next_action || 'Next step'}</span>
           <span className="text-muted-foreground">{relativeDay(app.next_action_on)} · {formatDay(app.next_action_on)}</span>
           <Button variant="ghost" size="sm" className="ml-auto" onClick={() => void update({ nextAction: null, nextActionOn: null }, 'Marked done')}>
             Mark done
@@ -186,13 +186,13 @@ export function ApplicationPage() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <Card>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
               {details.map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-xs font-medium text-muted-foreground">{k}</dt>
-                  <dd className="text-sm font-semibold">{v}</dd>
+                  <dt className="text-xs text-muted-foreground">{k}</dt>
+                  <dd className="mt-0.5 text-sm font-medium">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -206,8 +206,8 @@ export function ApplicationPage() {
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="text-lg">Interviews</CardTitle>
-              <Button size="sm" variant="secondary" onClick={() => { setEditingInterview(null); setInterviewOpen(true); }}>
+              <CardTitle>Interviews</CardTitle>
+              <Button size="sm" variant="outline" onClick={() => { setEditingInterview(null); setInterviewOpen(true); }}>
                 <Plus /> Add round
               </Button>
             </CardHeader>
@@ -219,7 +219,7 @@ export function ApplicationPage() {
                   <li key={i.id} className="rounded-lg border p-3.5">
                     <div className="flex flex-wrap items-start gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold">{i.title}</p>
+                        <p className="text-sm font-medium">{i.title}</p>
                         <p className="text-xs text-muted-foreground">
                           {KIND_LABEL[i.kind]} · {formatWhen(i.scheduled_at)}{i.duration_min ? ` · ${i.duration_min} min` : ''}
                         </p>
@@ -246,8 +246,8 @@ export function ApplicationPage() {
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="text-lg">Contacts</CardTitle>
-              <Button size="sm" variant="secondary" onClick={() => { setEditingContact(null); setContactOpen(true); }}>
+              <CardTitle>Contacts</CardTitle>
+              <Button size="sm" variant="outline" onClick={() => { setEditingContact(null); setContactOpen(true); }}>
                 <Plus /> Add contact
               </Button>
             </CardHeader>
@@ -265,14 +265,14 @@ export function ApplicationPage() {
         </div>
 
         <Card className="h-fit">
-          <CardTitle className="text-lg">History</CardTitle>
+          <CardTitle>History</CardTitle>
           <ol className="relative space-y-4 border-l-2 pl-5">
             {[...events].reverse().map((e) => (
               <li key={e.id} className="relative">
                 <span className="absolute top-1 -left-[1.6rem] rounded-full bg-card p-0.5">
                   <StatusDot status={e.to_status} className="size-2.5" />
                 </span>
-                <p className="text-sm font-semibold">
+                <p className="text-[13px] font-medium">
                   {e.from_status ? <>{STATUS_LABEL[e.from_status]} → {STATUS_LABEL[e.to_status]}</> : <>Added as {STATUS_LABEL[e.to_status]}</>}
                 </p>
                 <p className="text-xs text-muted-foreground" title={new Date(e.changed_at).toLocaleString()}>{ago(e.changed_at)}</p>

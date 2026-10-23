@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
@@ -6,91 +6,101 @@
 
 /* ==========================================================================
    Tokens
-   Light = cool paper and navy ink, one indigo accent.
-   Dark  = the same desk after hours: deep slate, not black.
+   Light = cool paper and navy ink, one deep-blue accent.
+   Restrained on purpose: 1px borders, small radii, shadows only where things float.
+   Dark  = the same desk after hours: deep blue slate, not black.
    Each status gets its own hue, so a column reads at a glance in either theme.
    ========================================================================== */
 :root {
-  --radius: 0.9rem;
+  --radius: 0.5rem;
 
-  --background: oklch(0.982 0.004 260);
-  --foreground: oklch(0.24 0.03 268);
+  --background: oklch(0.982 0.004 258);
+  --foreground: oklch(0.24 0.03 258);
 
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
 
-  --primary: oklch(0.52 0.21 272);
-  --primary-foreground: oklch(0.99 0.005 270);
+  --primary: oklch(0.552 0.229 262.3);  /* #1b63f5 */
+  --primary-foreground: oklch(0.99 0.005 262);
 
-  --secondary: oklch(0.95 0.025 272);
-  --secondary-foreground: oklch(0.38 0.14 272);
+  --secondary: oklch(0.95 0.03 262);
+  --secondary-foreground: oklch(0.4 0.15 262);
 
   --muted: oklch(0.955 0.006 260);
   --muted-foreground: oklch(0.52 0.025 265);
 
-  --accent: oklch(0.945 0.02 272);
-  --accent-foreground: oklch(0.32 0.1 272);
+  --accent: oklch(0.945 0.02 255);
+  --accent-foreground: oklch(0.32 0.1 258);
 
   --destructive: oklch(0.58 0.21 25);
   --destructive-foreground: oklch(0.99 0.005 25);
 
   --border: oklch(0.91 0.008 262);
   --input: oklch(0.89 0.01 262);
-  --ring: oklch(0.52 0.21 272);
+  --ring: oklch(0.552 0.229 262.3);
+  /* Blue used as text (links, tinted badges). Same as the brand in light mode. */
+  --primary-text: var(--primary);
 
   /* Status hues: --st-* is the solid, used for dots, bars and text accents. */
   --st-wishlist:  oklch(0.6 0.03 260);
-  --st-applied:   oklch(0.58 0.15 240);
+  --st-applied:   oklch(0.6 0.12 215);
   --st-screening: oklch(0.56 0.17 295);
   --st-interview: oklch(0.66 0.15 65);
   --st-offer:     oklch(0.6 0.15 155);
   --st-rejected:  oklch(0.6 0.19 20);
   --st-ghosted:   oklch(0.62 0.01 260);
 
-  --lane: oklch(0.965 0.005 260);
-  --shadow-card: 0 1px 2px oklch(0.3 0.03 265 / 0.06), 0 8px 24px -16px oklch(0.3 0.05 265 / 0.25);
+  --lane: oklch(0.968 0.005 258);
+  --sidebar: oklch(0.975 0.004 258);
+  --shadow-card: 0 1px 2px oklch(0.25 0.02 258 / 0.05);
+  --shadow-pop: 0 8px 24px -6px oklch(0.25 0.03 258 / 0.18), 0 1px 3px oklch(0.25 0.02 258 / 0.08);
 }
 
 .dark {
-  --background: oklch(0.175 0.018 268);
+  --background: oklch(0.175 0.018 258);
   --foreground: oklch(0.95 0.008 265);
 
-  --card: oklch(0.215 0.02 268);
+  --card: oklch(0.215 0.02 258);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.235 0.022 268);
+  --popover: oklch(0.235 0.022 258);
   --popover-foreground: var(--foreground);
 
-  --primary: oklch(0.72 0.15 275);
-  --primary-foreground: oklch(0.18 0.04 275);
+  /* The brand blue is identical in both themes; only text-on-dark needs a lift. */
+  --primary: oklch(0.552 0.229 262.3);  /* #1b63f5 */
+  --primary-foreground: oklch(0.99 0.005 262);
 
-  --secondary: oklch(0.29 0.05 275);
-  --secondary-foreground: oklch(0.88 0.06 275);
+  --secondary: oklch(0.29 0.05 255);
+  --secondary-foreground: oklch(0.88 0.06 262);
 
-  --muted: oklch(0.25 0.018 268);
+  --muted: oklch(0.25 0.018 258);
   --muted-foreground: oklch(0.71 0.02 265);
 
-  --accent: oklch(0.28 0.035 272);
-  --accent-foreground: oklch(0.92 0.03 272);
+  --accent: oklch(0.28 0.035 258);
+  --accent-foreground: oklch(0.92 0.03 255);
 
   --destructive: oklch(0.66 0.19 22);
   --destructive-foreground: oklch(0.16 0.02 22);
 
-  --border: oklch(0.3 0.02 268);
-  --input: oklch(0.34 0.022 268);
-  --ring: oklch(0.72 0.15 275);
+  --border: oklch(0.3 0.02 258);
+  --input: oklch(0.34 0.022 258);
+  --ring: oklch(0.62 0.2 262);
+  /* #1b63f5 is 3.45:1 on the dark card - fine for fills and rings, too low for text. */
+  --primary-text: oklch(0.72 0.14 262);
 
   --st-wishlist:  oklch(0.7 0.03 260);
-  --st-applied:   oklch(0.72 0.13 240);
+  --st-applied:   oklch(0.75 0.11 215);
   --st-screening: oklch(0.72 0.14 295);
   --st-interview: oklch(0.78 0.14 70);
   --st-offer:     oklch(0.74 0.15 155);
   --st-rejected:  oklch(0.7 0.17 20);
   --st-ghosted:   oklch(0.62 0.012 260);
 
-  --lane: oklch(0.195 0.019 268);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 28px -18px oklch(0 0 0 / 0.7);
+  --lane: oklch(0.195 0.018 258);
+  --sidebar: oklch(0.16 0.016 258);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.25);
+  --shadow-pop: 0 12px 32px -8px oklch(0 0 0 / 0.6), 0 0 0 1px oklch(1 0 0 / 0.04);
 }
 
 @theme inline {
@@ -102,6 +112,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -114,22 +125,18 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-lane: var(--lane);
+  --color-sidebar: var(--sidebar);
 
-  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+  /* One family for everything. Hierarchy comes from size and weight, not a second face. */
+  --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 3px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 6px);
+  --radius-xl: calc(var(--radius) + 4px);
 
-  --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes rise {
-  from { transform: translateY(10px); opacity: 0; }
-  to   { transform: translateY(0);    opacity: 1; }
+  --shadow-popover: var(--shadow-pop);
 }
 
 @layer base {
@@ -139,13 +146,17 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    /* Inter's open 4, 6 and 9 read better in dense tables of numbers. */
+    font-feature-settings: 'cv02', 'cv03', 'cv04';
     -webkit-font-smoothing: antialiased;
     min-height: 100dvh;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.011em;
   }
 
   ::selection { background: color-mix(in oklab, var(--primary) 30%, transparent); }
@@ -180,10 +191,4 @@
   .text-pretty  { text-wrap: pretty; }
   .tabular { font-variant-numeric: tabular-nums; }
 
-  /* A faint dot grid behind the app, so wide screens aren't a flat void. */
-  .backdrop-grid {
-    background-image: radial-gradient(color-mix(in oklab, var(--muted-foreground) 16%, transparent) 1px, transparent 1px);
-    background-size: 22px 22px;
-    mask-image: linear-gradient(to bottom, black, transparent 420px);
-  }
 }

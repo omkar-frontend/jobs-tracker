@@ -12,7 +12,26 @@ import { asyncRoute, fromSupabase } from '../middleware/error.js';
 const router = Router();
 router.use(requireAuth);
 
-const COLUMNS = 'id, display_name, weekly_goal, created_at';
+const COLUMNS = 'id, display_name, weekly_goal, timezone, notifications_enabled, notification_hour, created_at';
+
+/**
+ * A bad zone is not cosmetic: the notification sender does `now() at time zone`
+ * with it. The database rejects junk too; this turns that into a field error.
+ */
+const ianaTimezone = z.string().trim().min(1).max(64).refine((tz) => {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}, { message: 'Not a recognised time zone (try e.g. Europe/London).' });
+
+/** The browser's own zone, from X-Time-Zone. Advisory, so validated, else UTC. */
+function requestedTimezone(req) {
+  const parsed = ianaTimezone.safeParse(req.get('X-Time-Zone') ?? '');
+  return parsed.success ? parsed.data : 'UTC';
+}
 
 /** The trigger's rule, mirrored: email local-part, else a friendly default. */
 function deriveDisplayName(user) {
@@ -40,7 +59,7 @@ router.get('/', asyncRoute(async (req, res) => {
   if (!data) {
     // ignoreDuplicates so a concurrent first request cannot clobber the row.
     const { error: seedError } = await req.db.from('profiles').upsert(
-      { id: req.user.id, display_name: deriveDisplayName(req.user) },
+      { id: req.user.id, display_name: deriveDisplayName(req.user), timezone: requestedTimezone(req) },
       { onConflict: 'id', ignoreDuplicates: true },
     );
     failure = fromSupabase(seedError);
@@ -58,14 +77,22 @@ const profilePatch = z
   .object({
     displayName: z.string().trim().min(1).max(60).optional(),
     weeklyGoal: z.number().int().min(1).max(100).optional(),
+    timezone: ianaTimezone.optional(),
+    notificationsEnabled: z.boolean().optional(),
+    // Local hour in the profile's own time zone, which is why it lives here
+    // rather than on the device.
+    notificationHour: z.number().int().min(0).max(23).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update.' });
 
 router.patch('/', validate(profilePatch), asyncRoute(async (req, res) => {
-  const { displayName, weeklyGoal } = req.body;
+  const { displayName, weeklyGoal, timezone, notificationsEnabled, notificationHour } = req.body;
   const patch = {
     ...(displayName !== undefined && { display_name: displayName }),
     ...(weeklyGoal !== undefined && { weekly_goal: weeklyGoal }),
+    ...(timezone !== undefined && { timezone }),
+    ...(notificationsEnabled !== undefined && { notifications_enabled: notificationsEnabled }),
+    ...(notificationHour !== undefined && { notification_hour: notificationHour }),
   };
 
   // upsert, not update: a user who predates the trigger has no row yet.

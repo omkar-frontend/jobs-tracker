@@ -39,6 +39,11 @@ grant select, insert, update, delete on job_tracker.contacts     to authenticate
 -- No INSERT, UPDATE or DELETE, so the history cannot be rewritten.
 grant select on job_tracker.status_events to authenticated;
 
+-- push_subscriptions: your own devices. Sending never goes through this grant;
+-- the sender reaches the table only through SECURITY DEFINER functions in
+-- 04_notifications.sql.
+grant select, insert, update, delete on job_tracker.push_subscriptions to authenticated;
+
 -- ----------------------------------------------------------------------------
 -- 2. Function privileges
 --
@@ -81,6 +86,7 @@ alter table job_tracker.applications  enable row level security;
 alter table job_tracker.status_events enable row level security;
 alter table job_tracker.interviews    enable row level security;
 alter table job_tracker.contacts      enable row level security;
+alter table job_tracker.push_subscriptions enable row level security;
 
 -- ---------- profiles -------------------------------------------------------
 drop policy if exists "profiles: read own" on job_tracker.profiles;
@@ -107,7 +113,7 @@ do $do$
 declare
   t text;
 begin
-  foreach t in array array['applications','interviews','contacts'] loop
+  foreach t in array array['applications','interviews','contacts','push_subscriptions'] loop
     execute format('drop policy if exists "%1$s: read own"   on job_tracker.%1$I', t);
     execute format('drop policy if exists "%1$s: insert own" on job_tracker.%1$I', t);
     execute format('drop policy if exists "%1$s: update own" on job_tracker.%1$I', t);
