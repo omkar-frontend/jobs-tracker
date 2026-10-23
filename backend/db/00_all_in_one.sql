@@ -1,5 +1,5 @@
 -- ============================================================================
---  Lanes (job tracker) - 00_all_in_one.sql
+--  Callback (job tracker) - 00_all_in_one.sql
 --  01_schema.sql + 02_functions.sql + 03_rls.sql, in order. Paste this whole
 --  file into the Supabase SQL editor and run it once. It is idempotent, so
 --  re-running it later is safe and doubles as the upgrade path.
@@ -11,7 +11,7 @@
 -- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  01_schema.sql
 
 -- ============================================================================
---  Lanes (job tracker) - 01_schema.sql
+--  Callback (job tracker) - 01_schema.sql
 --  Everything lives in the `job_tracker` schema. `auth` stays Supabase's.
 --  Run order: 01_schema.sql → 02_functions.sql → 03_rls.sql
 --  (or paste 00_all_in_one.sql once - it is those three, in order)
@@ -317,7 +317,7 @@ on conflict (id) do nothing;
 -- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  02_functions.sql
 
 -- ============================================================================
---  Lanes (job tracker) - 02_functions.sql
+--  Callback (job tracker) - 02_functions.sql
 --  Read-only RPCs. All SECURITY INVOKER: they run as the caller, so RLS
 --  scopes every table they read to auth.uid() without a single WHERE user_id.
 -- ============================================================================
@@ -434,7 +434,7 @@ comment on function job_tracker.pipeline_stats(text) is
 -- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  03_rls.sql
 
 -- ============================================================================
---  Lanes (job tracker) - 03_rls.sql   (schema: job_tracker)
+--  Callback (job tracker) - 03_rls.sql   (schema: job_tracker)
 --  Privileges (GRANT) + Row Level Security (POLICY).
 --
 --  Two independent gates, both of which must pass:

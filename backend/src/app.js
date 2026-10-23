@@ -25,7 +25,7 @@ export function createApp() {
   app.use(morgan(isProd ? 'combined' : 'dev'));
 
   app.get('/api/health', (_req, res) =>
-    res.json({ ok: true, service: 'lanes', schema: env.dbSchema, time: new Date().toISOString() }),
+    res.json({ ok: true, service: 'callback', schema: env.dbSchema, time: new Date().toISOString() }),
   );
 
   app.use('/api/profile', profileRoutes);

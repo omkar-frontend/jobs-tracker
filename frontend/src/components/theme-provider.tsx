@@ -10,7 +10,9 @@ type ThemeState = {
   setTheme: (theme: Theme) => void;
 };
 
-const STORAGE_KEY = 'lanes:theme';
+const STORAGE_KEY = 'callback:theme';
+/** The app was called Lanes; keep honouring a choice saved under that name. */
+const LEGACY_KEY = 'lanes:theme';
 const ThemeContext = React.createContext<ThemeState | null>(null);
 
 function systemPrefers(): 'light' | 'dark' {
@@ -19,7 +21,7 @@ function systemPrefers(): 'light' | 'dark' {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = React.useState<Theme>(
-    () => (localStorage.getItem(STORAGE_KEY) as Theme | null) ?? 'system',
+    () => (localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_KEY) ?? 'system') as Theme,
   );
   const [resolved, setResolved] = React.useState<'light' | 'dark'>(() =>
     theme === 'system' ? systemPrefers() : theme,

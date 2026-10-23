@@ -1,5 +1,5 @@
 -- ============================================================================
---  Lanes (job tracker) - 03_rls.sql   (schema: job_tracker)
+--  Callback (job tracker) - 03_rls.sql   (schema: job_tracker)
 --  Privileges (GRANT) + Row Level Security (POLICY).
 --
 --  Two independent gates, both of which must pass:

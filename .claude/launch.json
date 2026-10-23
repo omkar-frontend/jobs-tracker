@@ -2,14 +2,14 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "lanes-api",
+      "name": "callback-api",
       "runtimeExecutable": "env",
       "runtimeArgs": ["PORT=5012", "FRONTEND_URL=http://localhost:5184", "npm", "--prefix", "backend", "run", "dev"],
       "port": 5012,
       "autoPort": false
     },
     {
-      "name": "lanes-web",
+      "name": "callback-web",
       "runtimeExecutable": "env",
       "runtimeArgs": ["VITE_BACKEND_URL=http://localhost:5012", "npm", "--prefix", "frontend", "run", "dev", "--", "--port", "5184", "--strictPort"],
       "port": 5184,

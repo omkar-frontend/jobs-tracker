@@ -44,7 +44,7 @@ export function AppShell() {
 
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-3">
-          <NavLink to="/" className="shrink-0" aria-label="Lanes home">
+          <NavLink to="/" className="shrink-0" aria-label="Callback home">
             <Logo />
           </NavLink>
 

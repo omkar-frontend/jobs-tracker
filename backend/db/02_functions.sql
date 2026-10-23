@@ -1,5 +1,5 @@
 -- ============================================================================
---  Lanes (job tracker) - 02_functions.sql
+--  Callback (job tracker) - 02_functions.sql
 --  Read-only RPCs. All SECURITY INVOKER: they run as the caller, so RLS
 --  scopes every table they read to auth.uid() without a single WHERE user_id.
 -- ============================================================================

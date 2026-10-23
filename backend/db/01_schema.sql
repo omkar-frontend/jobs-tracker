@@ -1,5 +1,5 @@
 -- ============================================================================
---  Lanes (job tracker) - 01_schema.sql
+--  Callback (job tracker) - 01_schema.sql
 --  Everything lives in the `job_tracker` schema. `auth` stays Supabase's.
 --  Run order: 01_schema.sql → 02_functions.sql → 03_rls.sql
 --  (or paste 00_all_in_one.sql once - it is those three, in order)

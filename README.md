@@ -1,4 +1,4 @@
-# 🛤️ Lanes - job tracker
+# 📞 Callback - job tracker
 
 Track every application from wishlist to offer: a kanban board you drag cards
 across, interview rounds and recruiter contacts per application, follow-up
