@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,12 +8,14 @@ import {
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { AutocompleteInput, type Suggestion } from '@/components/autocomplete-input';
 import { DatePicker } from '@/components/date-picker';
 import { z } from 'zod';
 import { Field, Select, blankToNull, fieldErrors } from '@/components/form-bits';
 import { api, type ApplicationInput } from '@/lib/api';
 import { PRIORITIES, SOURCES, STATUSES, WORK_MODES } from '@/lib/constants';
 import { todayISO } from '@/lib/format';
+import { suggestRoles } from '@/lib/role-suggestions';
 import type { Application, Source, Status, WorkMode } from '@/lib/types';
 import {
   amount, focusFirstInvalid, optionalAmount, optionalUrl, requiredText, text, useFormValidation,
@@ -38,6 +40,51 @@ type FormState = {
 };
 
 const PIPELINE: Status[] = ['applied', 'screening', 'interview', 'offer'];
+
+/**
+ * Roles and locations from this person's own applications, most recently
+ * touched first, for the suggestion lists. Fetched once and shared by every
+ * open of the form; cleared after a save so new values show up next time.
+ */
+type History = { roles: string[]; locations: string[] };
+let historyCache: Promise<History> | null = null;
+
+const uniqueInOrder = (values: (string | null)[]) => {
+  const seen = new Set<string>();
+  return values.filter((v): v is string => {
+    const key = v?.trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+function useHistory(open: boolean) {
+  const [history, setHistory] = React.useState<History>({ roles: [], locations: [] });
+  React.useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    historyCache ??= api.applications.list('all').then(({ applications }) => {
+      const recent = [...applications].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      return { roles: uniqueInOrder(recent.map((a) => a.role)), locations: uniqueInOrder(recent.map((a) => a.location)) };
+    });
+    historyCache
+      .then((h) => { if (!cancelled) setHistory(h); })
+      .catch(() => { historyCache = null; });  // suggestions are optional; retry next open
+    return () => { cancelled = true; };
+  }, [open]);
+  return history;
+}
+
+/** This browser's country (en-IN -> IN), so nearby places rank first. */
+const browserRegion = (() => {
+  try {
+    return new Intl.Locale(navigator.language).maximize().region;
+  } catch {
+    return undefined;
+  }
+})();
+
 
 type Tab = 'details' | 'more';
 
@@ -114,6 +161,27 @@ export function ApplicationForm({
   const { errors, setErrors, validate, revalidate, reset } = useFormValidation(schema);
   const [busy, setBusy] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const history = useHistory(open);
+  const roleSuggestions = React.useCallback((q: string) => suggestRoles(q, history.roles), [history.roles]);
+
+  /** Places you have used before, then cities from the API. */
+  const locationSuggestions = React.useCallback(async (q: string, signal: AbortSignal): Promise<Suggestion[]> => {
+    const needle = q.trim().toLowerCase();
+    if (needle.length < 2) return [];
+    const mine: Suggestion[] = history.locations
+      .filter((l) => l.toLowerCase().includes(needle) && l.toLowerCase() !== needle)
+      .slice(0, 3)
+      .map((l) => {
+        const at = l.toLowerCase().indexOf(needle);
+        return { value: l, recent: true, icon: <MapPin />, match: { start: at, end: at + needle.length } };
+      });
+    const { locations } = await api.locations(q, browserRegion, signal);
+    const taken = new Set(mine.map((m) => m.value.toLowerCase()));
+    const places: Suggestion[] = locations
+      .filter((l) => !taken.has(l.label.toLowerCase()))
+      .map((l) => ({ value: l.label, display: l.name, detail: l.detail, icon: <MapPin />, match: l.match }));
+    return [...mine, ...places].slice(0, 10);
+  }, [history.locations]);
   const [tab, setTab] = React.useState<Tab>('details');
 
   // Fresh form every time the dialog opens.
@@ -176,6 +244,7 @@ export function ApplicationForm({
       const { application: saved } = application
         ? await api.applications.update(application.id, body)
         : await api.applications.create(body);
+      historyCache = null;
       toast.success(application ? 'Saved' : `${saved.company} added`);
       onSaved(saved);
       onOpenChange(false);
@@ -221,7 +290,10 @@ export function ApplicationForm({
                 <Input id="company" value={form.company} onChange={set('company')} required maxLength={120} autoFocus placeholder="Acme Corp" />
               </Field>
               <Field label="Role" htmlFor="role" error={errors.role}>
-                <Input id="role" value={form.role} onChange={set('role')} required maxLength={160} placeholder="Frontend Engineer" />
+                <AutocompleteInput
+                  id="role" value={form.role} onChange={(role) => update({ role })}
+                  getSuggestions={roleSuggestions} required maxLength={160} placeholder="Frontend Engineer"
+                />
               </Field>
 
               <Field label="Job link" htmlFor="jobUrl" error={errors.jobUrl} className="sm:col-span-2">
@@ -255,7 +327,10 @@ export function ApplicationForm({
 
             <TabsContent value="more" forceMount className="grid content-start gap-4 [grid-area:1/1] data-[state=inactive]:invisible sm:grid-cols-2">
               <Field label="Location" htmlFor="location" error={errors.location}>
-                <Input id="location" value={form.location} onChange={set('location')} maxLength={120} placeholder="London" />
+                <AutocompleteInput
+                  id="location" value={form.location} onChange={(location) => update({ location })}
+                  loadSuggestions={locationSuggestions} maxLength={120} placeholder="City, e.g. London"
+                />
               </Field>
               <Field label="Work mode" htmlFor="workMode" error={errors.workMode}>
                 <Select id="workMode" value={form.workMode} onChange={set('workMode')}>

@@ -179,6 +179,7 @@ POST   /api/interviews      PATCH /api/interviews/:id      DELETE /api/interview
 GET    /api/contacts?applicationId=
 POST   /api/contacts        PATCH /api/contacts/:id        DELETE /api/contacts/:id
 
+GET    /api/locations?q=pun&near=IN              (cities)
 GET    /api/push/key                             (the VAPID public key)
 POST   /api/push/subscribe   DELETE /api/push/subscribe   (this device)
 ```
@@ -276,6 +277,18 @@ was counted for retry. The Monday recap could not be exercised on a non-Monday.
 * **Interviews**: upcoming and past rounds across all applications, with inline
   outcome.
 * **Contacts**: searchable cards with email / call / LinkedIn shortcuts.
+* **Suggestions while typing** in the application form:
+  * *Role*: roles you have used before, then ~110 common job titles.
+  * *Location*: places you have used before, then cities (~148,000) from
+    [`country-state-city`](https://www.npmjs.com/package/country-state-city),
+    shown as "Pune - Maharashtra, India", your own country first.
+    The data stays on the server and never reaches the browser bundle. The API
+    searches `backend/data/cities.json`, a compact file (~3.6 MB: name, state,
+    country per city, pre-sorted) generated from the package by
+    `scripts/build-cities.js` on `npm install` (or `npm run build:cities`). It is
+    gitignored, because the data is GPL-3.0 via the package; the API builds it on
+    first use if it is missing. Loading it costs ~13 MB of server memory and
+    ~70 ms on the first search; each search after that takes a few milliseconds.
 * **Settings**: name, weekly goal, notifications, theme.
 * **Forms** validate in the app, not with browser pop-ups: each problem is shown
   under its field as you type after the first submit, focus goes to the first

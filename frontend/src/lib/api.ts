@@ -1,5 +1,5 @@
 import type {
-  Application, Contact, Followup, Interview, InterviewKind, Outcome, Profile, Source, Stats,
+  Application, Contact, Followup, Interview, InterviewKind, LocationResult, Outcome, Profile, Source, Stats,
   Status, StatusEvent, User, WorkMode,
 } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
@@ -161,6 +161,10 @@ export const api = {
       request<{ subscription: { id: string } }>('/push/subscribe', json('POST', body)),
     remove: (endpoint: string) => request<{ ok: true }>('/push/subscribe', json('DELETE', { endpoint })),
   },
+
+  /** Cities matching `q` (at least 2 characters). */
+  locations: (q: string, near: string | undefined, signal?: AbortSignal) =>
+    request<{ locations: LocationResult[] }>('/locations' + qs({ q, near }), { signal }),
 
   dashboard: () =>
     request<{ stats: Stats; followups: Followup[]; interviews: Interview[] }>('/dashboard'),

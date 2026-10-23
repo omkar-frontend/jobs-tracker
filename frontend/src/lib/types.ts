@@ -95,3 +95,13 @@ export type Stats = {
 };
 
 export type Followup = Pick<Application, 'id' | 'company' | 'role' | 'status' | 'next_action' | 'next_action_on'>;
+
+/** A city from GET /api/locations. `label` is what goes into the field. */
+export type LocationResult = {
+  label: string;
+  name: string;
+  detail: string;
+  kind: 'city';
+  countryCode: string;
+  match: { start: number; end: number };
+};
