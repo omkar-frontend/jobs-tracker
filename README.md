@@ -191,9 +191,21 @@ Same design as radius: the API only stores which devices want notifications,
 and a separate scheduled job sends them, so the service-role key never lives in
 the process that answers browsers.
 
-**What gets sent.** At most one notification per device per day, at the hour
-the person picks in Settings (read in their own time zone), and only when there
-is something to act on. In priority order:
+**What gets sent.** Two independent things.
+
+*Interview reminders* - one per interview per device, about 12 hours before it
+starts: "Interview today at 2:30 pm - Northwind, Round 2. Starts in about 12 hours."
+Quiet hours are 10 pm - 8 am in the person's own time zone: if the 12-hour mark
+falls inside them, the reminder goes at 10 pm the evening before instead, so a
+2:30 pm interview is reminded at 10 pm the night before, never at 2:30 am. No
+reminder with under an hour to go; moving an interview earns a fresh one;
+cancelled or archived interviews get none. Rules: `interview_reminder_at()` and
+`due_interview_reminders()` in `db/04_notifications.sql`.
+
+*The daily notification* - at most one per device per day, at the hour the
+person picks in Settings (read in their own time zone; the send window is that
+hour and the next, because scheduled runs are late), and only when there is
+something to act on. In priority order:
 
 1. **Interview** today or tomorrow: "Interview tomorrow at 2:30 pm - Northwind, Round 2."
 2. **Follow-ups** due today or overdue: "3 follow-ups are due - Email the recruiter, Globex (overdue)."
@@ -220,19 +232,30 @@ A quiet day sends nothing.
    the service-role key, `VAPID_SUBJECT` and `APP_URL`. To make a new pair:
    `npx web-push generate-vapid-keys`. Changing it means every device must turn
    notifications on again, because a subscription is bound to the key that made it.
-3. Send by hand: `cd backend && npm run notify` - prints who was due and what was sent.
+3. Send by hand: `cd backend && npm run notify` - exactly what the schedule does.
+   `npm run notify -- --now` also sends the daily notification without waiting
+   for the chosen hour (once a day still applies). A manual **Run workflow** on
+   GitHub does the same, via its "Send now" checkbox (ticked by default).
 4. To run it on a schedule, add these **GitHub repository secrets** (Settings →
    Secrets and variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
    `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and `APP_URL` (your
    deployed frontend URL). Then run the workflow once from the Actions tab.
+
+**Phone offline?** The push service holds each notification until the phone
+reconnects, up to a deadline we set per kind: a reminder until the interview
+starts (and sent at high priority, so dozing phones show it at once), the daily
+notification until midnight in the person's time zone. Past the deadline it is
+dropped, so nothing stale ever appears.
 
 **Browsers.** Chrome, Edge, Firefox and Safari on desktop and Android. On iPhone
 and iPad, web push only works once Callback is added to the Home Screen; the
 Settings card says so. Notifications need a secure origin: `localhost` works for
 development, otherwise HTTPS.
 
-**Tested.** The SQL was run against a copy of the current schema (upgrade path
-and re-run), with: per-user RLS on devices, every sender function refused to
+**Tested.** Reminders: the quiet-hours rule on eight fixed times, due/not-due
+against the real clock in a daytime and a night-time zone, once only, re-remind
+on reschedule, none when cancelled, off or under an hour away. The SQL was run
+against a copy of the deployed schema (upgrade path and re-run), with: per-user RLS on devices, every sender function refused to
 signed-in users, kind priority, the time window, once-a-day, off switch, failure
 cut-off and device removal. The sender was run against a stub push service: the
 three payloads were decrypted and checked, a 410 removed the device, and a 500

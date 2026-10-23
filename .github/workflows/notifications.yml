@@ -1,15 +1,25 @@
-# Callback's daily notification.
+# Callback's notifications: interview reminders (about 12 hours before, never
+# in quiet hours) and the daily notification (at each person's chosen hour).
 #
-# Runs every half hour. That is deliberate: job_tracker.due_notifications()
-# allows at most one push per device per local day, so extra runs cost nothing
-# and give the job several chances to land inside each person's two-hour
-# window - which matters because GitHub's scheduler is best-effort and late.
+# Runs every half hour. That is deliberate: reminders need the resolution, and
+# the daily notification allows at most one push per device per local day, so
+# extra runs cost nothing and give it several chances to land inside each
+# person's two-hour window - GitHub's scheduler is best-effort and often late.
+#
+# A manual "Run workflow" sends the daily notification straight away instead of
+# waiting for the chosen hour (untick "Send now" to behave like the schedule).
+# Once a day still applies, so a manual send counts as that day's notification.
 name: Send notifications
 
 on:
   schedule:
     - cron: '*/30 * * * *'   # UTC. Time zones are handled per person in SQL.
   workflow_dispatch:          # so you can fire one by hand to test
+    inputs:
+      send_now:
+        description: 'Send now: ignore the chosen time of day for the daily notification'
+        type: boolean
+        default: true
 
 jobs:
   send:
@@ -35,3 +45,5 @@ jobs:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
           APP_URL: ${{ secrets.APP_URL }}
+          # Only a manual run can set this; on the schedule `inputs` is empty.
+          NOTIFY_IGNORE_TIME: ${{ github.event_name == 'workflow_dispatch' && inputs.send_now }}
