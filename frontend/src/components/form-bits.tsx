@@ -27,14 +27,12 @@ export function Select({ className, ...props }: React.ComponentProps<'select'>) 
  * a live region, so it is announced as it appears.
  */
 export function Field({
-  label, htmlFor, error, hint, optional, className, children,
+  label, htmlFor, error, hint, className, children,
 }: {
   label: string;
   htmlFor: string;
   error?: string;
   hint?: string;
-  /** Shows a quiet "Optional" next to the label. */
-  optional?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -48,10 +46,7 @@ export function Field({
 
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={htmlFor}>
-        {label}
-        {optional && <span className="font-normal text-muted-foreground">Optional</span>}
-      </Label>
+      <Label htmlFor={htmlFor}>{label}</Label>
       {control}
       <p
         id={messageId}

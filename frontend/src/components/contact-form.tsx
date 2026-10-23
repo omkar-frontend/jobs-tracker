@@ -119,39 +119,39 @@ export function ContactForm({
           <Field label="Name" htmlFor="name" error={errors.name}>
             <Input id="name" value={form.name} onChange={set('name')} required maxLength={120} autoFocus placeholder="Jane Cooper" />
           </Field>
-          <Field optional label="Title" htmlFor="title" error={errors.title}>
+          <Field label="Title" htmlFor="title" error={errors.title}>
             <Input id="title" value={form.title} onChange={set('title')} maxLength={120} placeholder="Technical Recruiter" />
           </Field>
-          <Field optional label="Company" htmlFor="company" error={errors.company}>
+          <Field label="Company" htmlFor="company" error={errors.company}>
             <Input id="company" value={form.company} onChange={set('company')} maxLength={120} placeholder="Acme Corp" />
           </Field>
           {applications && !applicationId ? (
-            <Field optional label="Linked application" htmlFor="applicationId" error={errors.applicationId}>
+            <Field label="Linked application" htmlFor="applicationId" error={errors.applicationId}>
               <Select id="applicationId" value={form.applicationId} onChange={set('applicationId')}>
                 <option value="">None</option>
                 {applications.map((a) => <option key={a.id} value={a.id}>{a.company} — {a.role}</option>)}
               </Select>
             </Field>
           ) : (
-            <Field optional label="Last contacted" htmlFor="lastContactedOn" error={errors.lastContactedOn}>
+            <Field label="Last contacted" htmlFor="lastContactedOn" error={errors.lastContactedOn}>
               <DatePicker id="lastContactedOn" value={form.lastContactedOn} onChange={(v) => update({ lastContactedOn: v })} />
             </Field>
           )}
-          <Field optional label="Email" htmlFor="email" error={errors.email}>
+          <Field label="Email" htmlFor="email" error={errors.email}>
             <Input id="email" type="email" value={form.email} onChange={set('email')} maxLength={254} placeholder="jane.cooper@acme.com" />
           </Field>
-          <Field optional label="Phone" htmlFor="phone" error={errors.phone}>
+          <Field label="Phone" htmlFor="phone" error={errors.phone}>
             <Input id="phone" type="tel" value={form.phone} onChange={set('phone')} maxLength={40} placeholder="+44 20 7946 0958" />
           </Field>
-          <Field optional label="LinkedIn" htmlFor="linkedinUrl" error={errors.linkedinUrl}>
+          <Field label="LinkedIn" htmlFor="linkedinUrl" error={errors.linkedinUrl}>
             <Input id="linkedinUrl" type="url" value={form.linkedinUrl} onChange={set('linkedinUrl')} placeholder="https://www.linkedin.com/in/jane-cooper" />
           </Field>
           {applications && !applicationId && (
-            <Field optional label="Last contacted" htmlFor="lastContactedOn" error={errors.lastContactedOn}>
+            <Field label="Last contacted" htmlFor="lastContactedOn" error={errors.lastContactedOn}>
               <DatePicker id="lastContactedOn" value={form.lastContactedOn} onChange={(v) => update({ lastContactedOn: v })} />
             </Field>
           )}
-          <Field optional label="Notes" htmlFor="notes" error={errors.notes} className="sm:col-span-2">
+          <Field label="Notes" htmlFor="notes" error={errors.notes} className="sm:col-span-2">
             <Textarea id="notes" value={form.notes} onChange={set('notes')} rows={3} maxLength={5000} placeholder="How you met, what you talked about, when to follow up…" />
           </Field>
           <DialogFooter className="sm:col-span-2">

@@ -138,7 +138,7 @@ export function InterviewForm({
               {INTERVIEW_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
             </Select>
           </Field>
-          <Field optional label="When" htmlFor="scheduledAt" error={errors.scheduledAt}>
+          <Field label="When" htmlFor="scheduledAt" error={errors.scheduledAt}>
             <div className="grid grid-cols-[1fr_7.5rem] gap-2">
               <DatePicker
                 id="scheduledAt"
@@ -155,10 +155,10 @@ export function InterviewForm({
               />
             </div>
           </Field>
-          <Field optional label="Duration (minutes)" htmlFor="durationMin" error={errors.durationMin}>
+          <Field label="Duration (minutes)" htmlFor="durationMin" error={errors.durationMin}>
             <Input id="durationMin" inputMode="numeric" value={form.durationMin} onChange={set('durationMin')} placeholder="45" />
           </Field>
-          <Field optional label="Meeting link" htmlFor="meetingLink" error={errors.meetingLink}>
+          <Field label="Meeting link" htmlFor="meetingLink" error={errors.meetingLink}>
             <Input id="meetingLink" type="url" value={form.meetingLink} onChange={set('meetingLink')} placeholder="https://meet.google.com/abc-defg-hij" />
           </Field>
           <Field label="Outcome" htmlFor="outcome" error={errors.outcome}>
@@ -166,7 +166,7 @@ export function InterviewForm({
               {OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </Select>
           </Field>
-          <Field optional label="Notes" htmlFor="notes" error={errors.notes} className="sm:col-span-2">
+          <Field label="Notes" htmlFor="notes" error={errors.notes} className="sm:col-span-2">
             <Textarea id="notes" value={form.notes} onChange={set('notes')} rows={4} maxLength={5000} placeholder="Questions asked, who interviewed you, what to prepare next…" />
           </Field>
           <DialogFooter className="sm:col-span-2">

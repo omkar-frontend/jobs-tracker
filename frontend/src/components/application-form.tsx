@@ -224,7 +224,7 @@ export function ApplicationForm({
                 <Input id="role" value={form.role} onChange={set('role')} required maxLength={160} placeholder="Frontend Engineer" />
               </Field>
 
-              <Field label="Job link" htmlFor="jobUrl" error={errors.jobUrl} optional className="sm:col-span-2">
+              <Field label="Job link" htmlFor="jobUrl" error={errors.jobUrl} className="sm:col-span-2">
                 <Input id="jobUrl" type="url" value={form.jobUrl} onChange={set('jobUrl')} placeholder="https://careers.acme.com/jobs/123" />
               </Field>
 
@@ -244,11 +244,11 @@ export function ApplicationForm({
                   {SOURCES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </Select>
               </Field>
-              <Field label="Applied on" htmlFor="appliedOn" error={errors.appliedOn} optional>
+              <Field label="Applied on" htmlFor="appliedOn" error={errors.appliedOn}>
                 <DatePicker id="appliedOn" value={form.appliedOn} onChange={(v) => update({ appliedOn: v })} />
               </Field>
 
-              <Field label="Notes" htmlFor="notes" error={errors.notes} optional className="sm:col-span-2">
+              <Field label="Notes" htmlFor="notes" error={errors.notes} className="sm:col-span-2">
                 <Textarea id="notes" value={form.notes} onChange={set('notes')} rows={4} maxLength={10000} placeholder="Team, tech stack, why you're excited, salary talks…" />
               </Field>
             </TabsContent>

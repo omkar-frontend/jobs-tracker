@@ -116,7 +116,7 @@ export function AuthPage() {
             className="mt-8 space-y-4"
           >
             {signup && (
-              <Field optional label="Name" htmlFor="displayName" error={errors.displayName}>
+              <Field label="Name" htmlFor="displayName" error={errors.displayName}>
                 <Input id="displayName" name="displayName" placeholder="Jane Cooper" maxLength={60} autoComplete="name" />
               </Field>
             )}
